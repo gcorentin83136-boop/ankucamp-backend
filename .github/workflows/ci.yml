@@ -31,21 +31,36 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
-        
+
     - name: Install dependencies
       run: npm ci
-      
+
+    # 🆕 Vérifie que la migration contient bien story_reactions
+    - name: Verify migration contains story_reactions
+      run: |
+        echo "=== Migrations disponibles ==="
+        ls -la drizzle/
+        echo "=== Recherche story_reactions ==="
+        grep -r "story_reactions" drizzle/ || (echo "story_reactions ABSENT des migrations" && exit 1)
+        echo "story_reactions trouvé dans les migrations"
+
     - name: Apply Database Migrations
       run: npm run db:migrate
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ankucamp_test
-        
+
+    # 🆕 Vérifie que la table existe vraiment après migration
+    - name: Verify story_reactions table exists
+      run: |
+        PGPASSWORD=postgres psql -h localhost -U postgres -d ankucamp_test -c "\dt story_reactions" || (echo "Table story_reactions absente apres migration" && exit 1)
+        PGPASSWORD=postgres psql -h localhost -U postgres -d ankucamp_test -c "\d story_reactions"
+
     - name: Run tests
       run: npm test
       env:

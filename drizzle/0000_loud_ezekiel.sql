@@ -517,6 +517,15 @@ CREATE TABLE "stories" (
 	"created_at" timestamp DEFAULT now()
 );
 --> statement-breakpoint
+CREATE TABLE "story_reactions" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"story_id" integer NOT NULL,
+	"user_id" integer NOT NULL,
+	"emoji" varchar(10) DEFAULT '❤️' NOT NULL,
+	"created_at" timestamp DEFAULT now(),
+	CONSTRAINT "story_reactions_story_id_user_id_unique" UNIQUE("story_id","user_id")
+);
+--> statement-breakpoint
 CREATE TABLE "user_badges" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer NOT NULL,
@@ -633,3 +642,6 @@ CREATE TABLE "wishlists" (
 	"product_id" integer NOT NULL,
 	"created_at" timestamp DEFAULT now()
 );
+--> statement-breakpoint
+ALTER TABLE "story_reactions" ADD CONSTRAINT "story_reactions_story_id_stories_id_fk" FOREIGN KEY ("story_id") REFERENCES "public"."stories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "story_reactions" ADD CONSTRAINT "story_reactions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
