@@ -241,6 +241,19 @@ describe("Users — GET /users/me", () => {
 // ============================================================
 
 describe("Users — PUT /users/me", () => {
+  // 🆕 FIX : restaure l'état d'Alice après ce bloc, pour ne pas polluer
+  // les tests suivants (notamment GET /users/search qui cherche par nom).
+  afterAll(async () => {
+    await db
+      .update(users)
+      .set({
+        first_name: "Alice",
+        bio: "Bio initiale",
+        city: "Paris",
+      })
+      .where(eq(users.id, userAId));
+  });
+
   it("rejette sans token (401)", async () => {
     const res = await request(app)
       .put("/users/me")
@@ -330,6 +343,11 @@ describe("Users — PUT /users/me", () => {
 // ============================================================
 
 describe("Users — PUT /users/me/privacy", () => {
+  // 🆕 FIX : restaure is_private = 0 après ce bloc
+  afterAll(async () => {
+    await db.update(users).set({ is_private: 0 }).where(eq(users.id, userAId));
+  });
+
   it("rejette sans token (401)", async () => {
     const res = await request(app)
       .put("/users/me/privacy")
@@ -544,24 +562,36 @@ describe("Users — GET /users/:id/friends", () => {
 
 describe("Users — GET /users/search", () => {
   it("retourne 200 et une liste d'utilisateurs", async () => {
+    // 🆕 FIX : on cherche par `username` (immuable) au lieu de `first_name`
+    // (qui est modifié par les tests PUT /users/me plus haut).
+    // Et on restaure first_name = "Alice" pour être ceinture + bretelles.
+    await db
+      .update(users)
+      .set({ first_name: "Alice" })
+      .where(eq(users.id, userAId));
+
     const res = await request(app)
-      .get("/users/search?search=Alice")
+      .get("/users/search?search=usertest_a")
       .set(authHeader(tokenA));
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.users)).toBe(true);
-    expect(res.body.users.some((u: any) => u.username === "usertest_a")).toBe(true);
+    expect(res.body.users.some((u: any) => u.username === "usertest_a")).toBe(
+      true
+    );
   });
 
   it("filtre les utilisateurs bloqués", async () => {
     await request(app).post(`/users/${userBId}/block`).set(authHeader(tokenA));
 
     const res = await request(app)
-      .get("/users/search?search=Bob")
+      .get("/users/search?search=usertest_b")
       .set(authHeader(tokenA));
 
-    expect(res.body.users.some((u: any) => u.username === "usertest_b")).toBe(false);
+    expect(res.body.users.some((u: any) => u.username === "usertest_b")).toBe(
+      false
+    );
 
     await request(app).delete(`/users/${userBId}/block`).set(authHeader(tokenA));
   });
